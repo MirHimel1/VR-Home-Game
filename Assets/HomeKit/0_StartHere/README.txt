@@ -1,6 +1,28 @@
 HOMEKIT - HOW TO USE IT
 =======================
 
+MAKE A WHOLE HOUSE BY ITSELF (World Generator)
+  1. Open Assets/Scenes/Starter Scene
+     Make a copy first: File > Save As, with the name of your project
+  2. Click World_Generator in the Hierarchy, then the button
+     "Open World Generator" in the Inspector
+  3. Add rooms on the right and set their sizes in metres.
+     "+ Washroom" and "+ Terrace" attach one to that room.
+  4. Press Random until you like the drawing. Lock a room to keep it
+     where it is.
+  5. Press Generate.
+  Everything in the house is a normal prefab: move it, turn it, delete it,
+  or add more from Assets/Prefabs.
+    Generate again     replaces the whole house, your changes too
+    New furniture      replaces only that room
+    Light color        the color of all lamps; also works after Generate
+    House number       same number and same rooms = same drawing
+                       (when no room is locked)
+  The generator only uses the prefabs listed in
+  _System/Scripts/Editor/WorldItems.cs. Prefabs you add yourself are not
+  used by it. Don't rename or delete the ones it uses.
+
+
 BUILD A HOME (workers)
   1. Tools > HomeKit > New Empty Scene
   2. Open Assets/Prefabs, find the item, drag it into the scene
