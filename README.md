@@ -4,7 +4,7 @@ A VR house you can walk through, made in Unity. Pick up and throw objects, open 
 
 ## Open it
 
-1. Install **Unity 2022.3.62f3** with Unity Hub.
+1. Install **Unity 6000.4.7f1 (Unity 6)** with Unity Hub.
 2. Download or clone this repository and add the folder in Unity Hub.
 3. The first start takes a while, because Unity imports all models.
 4. Open `Assets/Scenes/Demo Room` and press **Play**. You start in the master bedroom.
@@ -28,3 +28,6 @@ Works with a PC VR headset, or with mouse and keyboard for testing.
 Most furniture and small items: [Poly Haven](https://polyhaven.com) (CC0).
 Doors, windows and modern beds: several artists on Sketchfab (CC BY 4.0), listed in [CREDITS.txt](Assets/HomeKit/0_StartHere/CREDITS.txt).
 VR template and interaction samples: Unity Technologies.
+Modern furniture: DevDen ArchViz Vol 1 - Scotland by DevDen and Furniture Mega Pack - Free by dlgames (Unity Asset Store license).
+
+**Keep this repository private.** The Asset Store license does not allow sharing those model files publicly.
