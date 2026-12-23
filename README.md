@@ -28,4 +28,4 @@ Works with a PC VR headset, or with mouse and keyboard for testing.
 Most furniture and small items: [Poly Haven](https://polyhaven.com) (CC0).
 Doors, windows and modern beds: several artists on Sketchfab (CC BY 4.0), listed in [CREDITS.txt](Assets/HomeKit/0_StartHere/CREDITS.txt).
 VR template and interaction samples: Unity Technologies.
-Modern furniture: DevDen ArchViz Vol 1 - Scotland by DevDen and Furniture Mega Pack - Free by dlgames (Unity Asset Store license).
+Modern furniture: DevDen ArchViz Vol 1 - Scotland by DevDen and Furniture Mega Pack - Free by dlgames (used with permission).
