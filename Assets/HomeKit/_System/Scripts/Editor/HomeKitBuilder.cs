@@ -250,7 +250,7 @@ public static class HomeKitBuilder
 
         if (item.kind == HomeItem.Kind.Movable) MakeMovable(root, item);
         else if (item.kind == HomeItem.Kind.Interactive) MakeDoor(root, hinge);
-        else MakeStationary(root, item);
+        else { MakeStationary(root, item); MakeOpeners(root); }
 
         if (item.category == "Wall") root.AddComponent<HomeWall>();
         if (item.category == DoorFolder || item.category == "Window")
@@ -336,6 +336,52 @@ public static class HomeKitBuilder
         grab.throwOnDetach = true;
         grab.throwVelocityScale = 1.5f;
         grab.farAttachMode = InteractableFarAttachMode.Far; // stays where it is, does not fly to the hand
+    }
+
+    private static readonly Regex Opens = new Regex(@"^(Drawer\d+_\d+|.+Drawer\d+|.+Door(L|R|\d*))$");
+
+    /// Doors and drawers that are parts of their own open in the game: fridges, wardrobes, dressers, ovens.
+    /// They are found by their name (FridgeDoor, FridgeDoor01, CabinetDoorL, BedDrawer02) and turn around their own pivot.
+    private static void MakeOpeners(GameObject root)
+    {
+        foreach (MeshRenderer r in root.GetComponentsInChildren<MeshRenderer>())
+        {
+            Transform t = r.transform;
+            if (!Opens.IsMatch(t.name) || t.parent == null) continue;
+            Bounds b = r.bounds;
+            Vector3 pivot = t.position, up = Vector3.up, front = Vector3.forward, axis = up;
+            bool slides = t.name.Contains("Drawer");
+            float side = Mathf.Abs(pivot.x - b.center.x) / Mathf.Max(0.001f, b.size.x), angle = 100f;
+            if (!slides && side < 0.3f)
+            {
+                if (pivot.y - b.min.y < b.size.y * 0.15f) { axis = Vector3.right; angle = 88f; } // an oven door folds down
+                else slides = true; // the lower drawer of a fridge
+            }
+            else if (!slides && Vector3.Cross(new Vector3(b.center.x - pivot.x, 0f, 0f), front).y < 0f) angle = -100f;
+            if (slides)
+            {
+                Vector3 to = pivot - b.center;
+                front = Mathf.Abs(to.x) / Mathf.Max(0.001f, b.size.x) > Mathf.Abs(to.z) / Mathf.Max(0.001f, b.size.z) && Mathf.Abs(to.x) > b.size.x * 0.4f ? new Vector3(Mathf.Sign(to.x), 0f, 0f) : Vector3.forward;
+                axis = front * Mathf.Min(0.42f, (front.x != 0f ? b.size.x : b.size.z) * 0.75f);
+            }
+
+            List<Transform> parts = new List<Transform> { t };
+            foreach (Transform o in t.parent) if (o != t && o.name.Contains("Glass") && Vector3.Distance(o.position, pivot) < 0.002f) parts.Add(o);
+            foreach (Transform p in parts.SelectMany(p => p.GetComponentsInChildren<Transform>(true))) GameObjectUtility.SetStaticEditorFlags(p.gameObject, 0);
+
+            Rigidbody body = t.gameObject.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            XRSimpleInteractable touch = t.gameObject.AddComponent<XRSimpleInteractable>();
+            touch.colliders.Clear();
+            touch.colliders.AddRange(t.GetComponentsInChildren<Collider>());
+            HomeOpener opener = t.gameObject.AddComponent<HomeOpener>();
+            opener.parts = parts.ToArray();
+            opener.slides = slides;
+            opener.way = slides ? t.parent.InverseTransformVector(axis) : t.parent.InverseTransformDirection(axis);
+            opener.openAngle = angle;
+            opener.interactable = touch;
+        }
     }
 
     private static float BoxVolume(BoxCollider c)

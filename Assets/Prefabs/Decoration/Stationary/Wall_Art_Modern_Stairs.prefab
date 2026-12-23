@@ -1,0 +1,188 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &123924327414339509
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4372803291636756931}
+  - component: {fileID: 3888040201373686978}
+  - component: {fileID: 2142210149297815380}
+  m_Layer: 0
+  m_Name: Wall_Art_Modern_Stairs
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 84
+  m_IsActive: 1
+--- !u!4 &4372803291636756931
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 123924327414339509}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2932724533504785795}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &3888040201373686978
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 123924327414339509}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: efb9d212fe32ae645963774d0d34f097, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: 0
+  category: Decoration
+  isPlaceholder: 0
+  realSize: 1.35
+  turnModel: {x: 0, y: 0, z: 0}
+  weight: 0
+  sourceGuid: 74f296f19be2cff40a52146fa423bcec
+  sourcePart: 
+--- !u!114 &2142210149297815380
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 123924327414339509}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5cebb2a156cafb4ebe20c9475c01e5e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  tightFit: 1
+  splitComplexShapes: 1
+  fillHollows: 0
+  maxBoxesPerPart: 22
+  includeInactive: 0
+  skipPartsWithCollider: 1
+  ignoreSmallerThan: 0
+  minThickness: 0.02
+  isTrigger: 0
+  generatedBoxes:
+  - {fileID: 8415989680662192693}
+  generatedHolders: []
+--- !u!1001 &3578590055642246954
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4372803291636756931}
+    m_Modifications:
+    - target: {fileID: 620653755502775214, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 84
+      objectReference: {fileID: 0}
+    - target: {fileID: 1748042678871013089, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 84
+      objectReference: {fileID: 0}
+    - target: {fileID: 1808922984496042665, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.00000015845853
+      objectReference: {fileID: 0}
+    - target: {fileID: 1808922984496042665, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1808922984496042665, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.009969388
+      objectReference: {fileID: 0}
+    - target: {fileID: 1808922984496042665, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1808922984496042665, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1808922984496042665, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1808922984496042665, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1808922984496042665, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1808922984496042665, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1808922984496042665, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5288267205206910601, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_Name
+      value: Wall_Art_Modern_Stairs
+      objectReference: {fileID: 0}
+    - target: {fileID: 5288267205206910601, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 84
+      objectReference: {fileID: 0}
+    - target: {fileID: 7919005234128037166, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      propertyPath: m_StaticEditorFlags
+      value: 84
+      objectReference: {fileID: 0}
+    m_RemovedComponents:
+    - {fileID: 3298622467628855107, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 620653755502775214, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 8415989680662192693}
+  m_SourcePrefab: {fileID: 100100000, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+--- !u!4 &2932724533504785795 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1808922984496042665, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+  m_PrefabInstance: {fileID: 3578590055642246954}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &4122119667484222596 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 620653755502775214, guid: 74f296f19be2cff40a52146fa423bcec, type: 3}
+  m_PrefabInstance: {fileID: 3578590055642246954}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &8415989680662192693
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4122119667484222596}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.031226, y: 1.5, z: 0.030092236}
+  m_Center: {x: 0.00000023841858, y: 0.75, z: 0.015000059}

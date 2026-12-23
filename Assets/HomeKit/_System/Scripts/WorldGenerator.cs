@@ -10,7 +10,7 @@ using UnityEngine;
 public class WorldGenerator : MonoBehaviour
 {
     public enum Kind { Bedroom, KidsRoom, LivingRoom, DiningRoom, Kitchen, Washroom, Office, AsianRoom, Storage, Hall, Terrace }
-    public enum Style { Mixed, Modern, Old }
+    public enum Style { Mixed = 0, Modern = 1, Old = 2, MediumModern = 3, ExtremeModern = 4 }
     public enum Mood { Morning, Day, Evening, Night }
     public enum LightTheme { Natural, WarmGold, SoftWhite, CoolWhite, CandleOrange, SunsetRed, RosePink, Purple, OceanBlue, MintGreen, MyOwnColor }
 

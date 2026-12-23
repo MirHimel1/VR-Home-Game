@@ -187,7 +187,7 @@ public static class LightBaking
             HomeDoor door = r.GetComponentInParent<HomeDoor>();
             Vector3 size = r.bounds.size;
             float longest = Mathf.Max(size.x, size.y, size.z);
-            bool moves = Moves(r.transform), panel = door != null && door.hinge != null && r.transform.IsChildOf(door.hinge);
+            bool moves = Moves(r.transform), panel = door != null && door.hinge != null && r.transform.IsChildOf(door.hinge) || r.GetComponentInParent<HomeOpener>() != null;
             bool lamp = item != null && Lamps.Any(n => item.name.Contains(n));
 
             if (moves || lamp || Glass(r)) { Set(r, false, false, 1f); continue; }

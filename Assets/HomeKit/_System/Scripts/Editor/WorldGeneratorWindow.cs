@@ -10,6 +10,9 @@ using Kind = WorldGenerator.Kind;
 /// </summary>
 public class WorldGeneratorWindow : EditorWindow
 {
+    private static readonly WorldGenerator.Style[] Styles = { WorldGenerator.Style.Mixed, WorldGenerator.Style.MediumModern, WorldGenerator.Style.Modern, WorldGenerator.Style.ExtremeModern, WorldGenerator.Style.Old };
+    private static readonly string[] StyleNames = { "Mix of everything", "Medium modern", "Modern", "Extreme modern", "Old" };
+
     private const float Side = 372f;
 
     private static readonly (Kind kind, string label, float w, float d, float least)[] Kinds =
@@ -169,7 +172,7 @@ public class WorldGeneratorWindow : EditorWindow
         GUILayout.Space(8f);
         GUILayout.BeginVertical();
         EditorGUI.BeginChangeCheck();
-        WorldGenerator.Style style = (WorldGenerator.Style)EditorGUILayout.EnumPopup("Style", g.style);
+        WorldGenerator.Style style = Styles[EditorGUILayout.Popup("Style", Mathf.Max(0, Array.IndexOf(Styles, g.style)), StyleNames)];
         float clutter = EditorGUILayout.Slider(new GUIContent("Clutter", "0 = tidy, 1 = lived in"), g.clutter, 0f, 1f);
         if (EditorGUI.EndChangeCheck()) { Undo.RecordObject(g, "Style"); g.style = style; g.clutter = clutter; EditorUtility.SetDirty(g); }
         EditorGUI.BeginChangeCheck();

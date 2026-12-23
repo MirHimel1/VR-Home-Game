@@ -207,15 +207,28 @@ public static class WorldBuilder
 
         public float Rnd() => (float)rnd.NextDouble();
 
+        private bool loose;
+        /// For things a room cannot do without: if nothing of the style fits, any other style will do.
+        public Piece Must(string[] pool, float front = 0.5f, Where where = Where.Any)
+        {
+            Piece p = Wall(pool, front, where);
+            if (p != null) return p;
+            loose = true;
+            p = Wall(pool, front, where);
+            loose = false;
+            return p;
+        }
+
+        /// Modern extras: always in the modern styles, now and then in a mixed house, never in an old one.
+        public bool Newer => g.style != WorldGenerator.Style.Old && (g.style != WorldGenerator.Style.Mixed || rnd.Next(2) == 0);
+
         /// The pool in a random order; pieces that suit the style and were not used yet come first.
         public IEnumerable<string> Mix(string[] pool)
         {
-            return pool.Distinct().OrderBy(n =>
+            return (loose ? pool.Distinct() : WorldItems.Suiting(pool.Distinct(), g.style)).OrderBy(n =>
             {
-                float key = Rnd() + (used.TryGetValue(n, out int c) ? c * 2f : 0f);
-                if (g.style == WorldGenerator.Style.Modern && WorldItems.Old.Contains(n)) key += 5f;
-                if (g.style == WorldGenerator.Style.Old && WorldItems.Modern.Contains(n)) key += 5f;
-                return key;
+                int far = WorldItems.Distance(n, g.style);
+                return Rnd() + (used.TryGetValue(n, out int c) ? c * 2f : 0f) + (far == 0 ? 0f : far == 1 ? 1.5f : 50f);
             }).ToList();
         }
 
@@ -462,11 +475,16 @@ public static class WorldBuilder
 
         public void Rug(float x, float z, float yaw)
         {
-            Info i = Get("Rug");
-            Box b = Footprint(i, new Vector3(x, 0f, z), yaw);
-            if (!b.Inside(inner) || flat.Any(f => f.Hits(b)) || doors.Any(d => d.Hits(b))) return;
-            flat.Add(b);
-            Put("Rug", new Vector3(x, 0f, z), yaw, false);
+            foreach (string name in Mix(WorldItems.Rugs))
+            {
+                Info i = Get(name);
+                if (i == null) continue;
+                Box b = Footprint(i, new Vector3(x, 0f, z), yaw);
+                if (!b.Inside(inner) || flat.Any(f => f.Hits(b)) || doors.Any(d => d.Hits(b))) continue;
+                flat.Add(b);
+                Put(name, new Vector3(x, 0f, z), yaw, false);
+                return;
+            }
         }
 
         // ----- small things on top -----
@@ -475,8 +493,13 @@ public static class WorldBuilder
         public void Fill(Piece p, IEnumerable<string> items, float share = 1f, bool shuffle = true)
         {
             if (p == null || !g.smallThings) return;
-            List<string> list = items.ToList();
-            if (shuffle) list = list.Where(n => !n.StartsWith("Book_") && !n.StartsWith("Binder")).OrderBy(_ => rnd.Next()).Concat(list.Where(n => n.StartsWith("Book_") || n.StartsWith("Binder"))).ToList();
+            List<string> list = WorldItems.Suiting(items, g.style);
+            if (p.info.box.size.y > 1.7f && p.info.box.size.y < 2.4f && Mathf.Abs(p.yaw % 90f) < 1f) // things on top of a tall cabinet: hang nothing right above it
+            {
+                int side = SideOf(p);
+                wallUsed.Add((side, side % 2 == 0 ? p.box.x0 : p.box.z0, side % 2 == 0 ? p.box.x1 : p.box.z1, 2.7f));
+            }
+            if (shuffle) list = list.Where(n => !n.StartsWith("Book_") && !n.StartsWith("Binder")).OrderBy(n => rnd.NextDouble() - (WorldItems.Wanted(g.style) > 0 && WorldItems.Level(n) > 1 ? 0.5 : 0.0)).Concat(list.Where(n => n.StartsWith("Book_") || n.StartsWith("Binder"))).ToList();
             if (p.top == null) p.top = p.info.Surfaces.Fresh();
             bool shelf = p.info.Surfaces.shelf;
             if (shelf) list = list.OrderBy(n => n.StartsWith("Book_") || n.StartsWith("Binder") ? 0 : 1).ToList();
@@ -586,8 +609,9 @@ public static class WorldBuilder
 
     private static string Pick(string[] pool, WorldGenerator g, Random rnd)
     {
-        List<string> list = pool.Where(n => Get(n) != null).ToList(), suits = list.Where(n => !(g.style == WorldGenerator.Style.Modern && WorldItems.Old.Contains(n)) && !(g.style == WorldGenerator.Style.Old && WorldItems.Modern.Contains(n))).ToList();
-        if (suits.Count > 0) list = suits;
+        List<string> list = WorldItems.Suiting(pool.Where(n => Get(n) != null), g.style);
+        int near = list.Min(n => WorldItems.Distance(n, g.style));
+        list = list.Where(n => WorldItems.Distance(n, g.style) == near).ToList();
         return list[rnd.Next(list.Count)];
     }
 
@@ -825,9 +849,9 @@ public static class WorldBuilder
     private static void Bedroom(Room r)
     {
         bool small = r.Area < 9f;
-        string[] doubles = WorldItems.Beds.Where(n => n != "Bed_Single").ToArray();
+        string[] doubles = WorldItems.Beds.Where(n => !n.StartsWith("Bed_Single")).ToArray();
         Piece bed = small ? null : r.Wall(doubles, 0.6f, Room.Where.Middle, 0.6f) ?? r.Wall(doubles, 0.5f, Room.Where.Middle);
-        bed = bed ?? r.Wall(WorldItems.Beds, 0.5f, Room.Where.Middle) ?? r.Wall(WorldItems.SmallBeds, 0.4f, Room.Where.Corner) ?? r.Wall(WorldItems.SmallBeds, 0f, Room.Where.Corner);
+        bed = bed ?? r.Wall(WorldItems.Beds, 0.5f, Room.Where.Middle) ?? r.Wall(WorldItems.SmallBeds, 0.4f, Room.Where.Corner) ?? r.Must(WorldItems.SmallBeds, 0f, Room.Where.Corner);
         if (bed == null) Missing(r, "a bed");
         else
         {
@@ -836,7 +860,7 @@ public static class WorldBuilder
             {
                 Piece n = r.Beside(bed, stand, hand);
                 if (n == null) continue;
-                if (r.OnTop(n, "Industrial_Pipe_Lamp", 0f, -0.04f) || r.OnTop(n, "Industrial_Pipe_Lamp")) r.Glow("Lamp_Bedside", r.last.at + Vector3.up * 0.42f);
+                if (r.Mix(WorldItems.TableLamps).Any(l => r.OnTop(n, l, 0f, -0.04f) || r.OnTop(n, l))) r.Glow("Lamp_Bedside", r.last.at + Vector3.up * 0.42f);
                 r.Fill(n, WorldItems.OnNightstand, 0.3f * r.g.clutter);
             }
             if (bed.info.name == "Bed_Upholstered" || bed.info.name == "Gothic_Bed_01") r.OnTop(bed, "Throw_Pillows_01", 0f, -bed.info.box.size.z / 2f + 0.62f);
@@ -844,22 +868,51 @@ public static class WorldBuilder
             r.Hang(WorldItems.Pictures, 1.75f, side, side % 2 == 0 ? bed.box.X : bed.box.Z);
             Vector3 foot = bed.To(bed.info.box.center.x, bed.info.box.max.z + 0.25f);
             r.Rug(foot.x, foot.z, bed.yaw);
-            if (r.Area > 15f) { Part[] bench = { new Part("Ottoman_01", 0f, 0f, 0f) }; r.Group(bench.ToList(), bed.To(bed.info.box.center.x, bed.info.box.max.z + 0.42f), bed.yaw, false); }
+            if (r.Area > 15f) { Part[] bench = { new Part(r.Mix(WorldItems.Ottomans).First(), 0f, 0f, 0f) }; r.Group(bench.ToList(), bed.To(bed.info.box.center.x, bed.info.box.max.z + 0.42f), bed.yaw, false); }
         }
         Piece closet = r.Wall(WorldItems.Wardrobes, 0.6f, Room.Where.Corner);
         if (closet == null && r.Area > 7f) Missing(r, "a wardrobe");
         if (r.Area > 10f) Dresser(r);
         if (r.Area > 13f) Reading(r);
         More(r, WorldItems.BedroomExtras, WorldItems.OnDresser, 18f);
+        Cooler(r);
         Art(r, 1);
         Big(r, 45f);
+    }
+
+    private static void Cooler(Room r) { if (r.Newer) r.Hang(new[] { WorldItems.AirConditioner }, 2.45f); }
+
+    private static void Cushions(Room r, Piece sofa)
+    {
+        if (!r.g.smallThings || !r.Newer || sofa == null) return;
+        Vector3 size = sofa.info.box.size;
+        int turn = 0;
+        foreach (int hand in new[] { -1, 1 })
+        {
+            if (r.Rnd() > 0.35f + r.g.clutter) continue;
+            string c = r.Mix(WorldItems.Cushions).First();
+            for (float z = -size.z / 2f + 0.15f; z < size.z / 2f - 0.15f; z += 0.05f) if (r.OnTop(sofa, c, hand * (size.x / 2f - 0.45f), z, 0f, ref turn)) break;
+        }
+    }
+
+    /// The television: a flat one hangs above the cabinet, the others stand on it.
+    private static void Tv(Room r, Piece cabinet)
+    {
+        foreach (string name in r.Mix(WorldItems.Televisions))
+        {
+            if (!name.Contains("Flat")) { if (r.OnTop(cabinet, name, 0f, 0f) || r.OnTop(cabinet, name)) return; continue; }
+            Bounds t = Get(name).box, c = cabinet.info.box;
+            if (t.size.x > c.size.x + 0.8f) continue;
+            r.Put(name, cabinet.To(c.center.x - t.center.x, c.min.z + 0.004f - t.min.z, c.max.y + 0.14f - t.min.y), cabinet.yaw, false);
+            return;
+        }
     }
 
     private static void Dresser(Room r)
     {
         Piece d = r.Wall(WorldItems.Dressers, 0.55f);
         r.Fill(d, WorldItems.OnDresser, 0.28f * r.g.clutter);
-        if (d != null) { int side = Room.SideOf(d); r.Hang(new[] { "Ornate_Mirror_01" }.Concat(WorldItems.Pictures).ToArray(), 1.6f, side, side % 2 == 0 ? d.box.X : d.box.Z); }
+        if (d != null) { int side = Room.SideOf(d); r.Hang(WorldItems.Mirrors.Concat(WorldItems.Pictures).ToArray(), 1.6f, side, side % 2 == 0 ? d.box.X : d.box.Z); }
     }
 
     private static void Reading(Room r)
@@ -877,7 +930,7 @@ public static class WorldBuilder
         {
             Piece p = r.Wall(pool, 0.6f);
             if (p == null) break;
-            if (p.info.name.Contains("Sofa") || p.info.name.Contains("Bench") || p.info.name.Contains("Day_Bed") || p.info.name.Contains("Clock") || p.info.name.Contains("Screen") || p.info.name.Contains("chalk")) continue;
+            if (p.info.name.Contains("Sofa") || p.info.name.Contains("Bench") || p.info.name.Contains("Day_Bed") || p.info.name.Contains("Clock") || p.info.name.Contains("Screen") || p.info.name.Contains("chalk") || p.info.name.Contains("Mirror") || p.info.name.Contains("Ottoman")) continue;
             bool books = p.info.name.Contains("helf") || p.info.name.Contains("helves");
             r.Fill(p, books && onTop == WorldItems.OnDresser ? WorldItems.OnShelf : onTop, (books ? 0.9f : 0.3f) * r.g.clutter);
         }
@@ -922,6 +975,7 @@ public static class WorldBuilder
             List<Piece> made = r.FreeGroup(SeatParts(r, k == 0), middle, 40);
             if (made == null) continue;
             r.Rug(made[1].box.X, made[1].box.Z, made[0].yaw);
+            Cushions(r, made[0]);
             r.Fill(made[1], WorldItems.OnCoffeeTable, 0.3f * r.g.clutter);
             return true;
         }
@@ -959,7 +1013,8 @@ public static class WorldBuilder
                         if (made == null) continue;
                         Piece cabinet = made[made.Count - 1];
                         r.wallUsed.Add((side, along - tv.box.size.x / 2f, along + tv.box.size.x / 2f, tv.box.size.y + 0.5f));
-                        if (!r.OnTop(cabinet, "Television_01", 0f, 0f) && !r.OnTop(cabinet, "Television_02", 0f, 0f)) r.OnTop(cabinet, "Television_02");
+                        Tv(r, cabinet);
+                        Cushions(r, made[0]);
                         r.Fill(cabinet, WorldItems.OnTvStand, 0.5f * r.g.clutter);
                         r.Rug(made[1].box.X, made[1].box.Z, made[0].yaw);
                         r.Fill(made[1], WorldItems.OnCoffeeTable, 0.35f * r.g.clutter);
@@ -982,11 +1037,11 @@ public static class WorldBuilder
                     r.Fill(made[0], WorldItems.OnCoffeeTable, 0.3f * r.g.clutter);
                     break;
                 }
-            Piece tv = r.Wall(WorldItems.TvStands, 0.4f);
+            Piece tv = r.Must(WorldItems.TvStands, 0.4f);
             if (tv == null) Missing(r, "a television");
-            else r.OnTop(tv, "Television_01", 0f, 0f);
+            else Tv(r, tv);
         }
-        if (r.Area > 16f && r.rnd.Next(3) > 0)
+        if (r.Area > 16f && WorldItems.Wanted(r.g.style) < 2 && r.rnd.Next(3) > 0)
         {
             Piece fire = r.Wall(WorldItems.Heaters, 0.8f);
             if (fire != null) r.Glow("Fireplace_Flicker", fire.To(fire.info.box.center.x, fire.info.box.max.z + 0.1f, 0.6f));
@@ -995,6 +1050,7 @@ public static class WorldBuilder
         r.Corner(WorldItems.FloorPlants);
         r.Corner(new[] { "FloorLamp" });
         if (r.Area > 22f) r.Corner(WorldItems.Armchairs);
+        Cooler(r);
         Art(r, 1);
         Big(r, 42f);
     }
@@ -1029,15 +1085,15 @@ public static class WorldBuilder
                 if (r.g.smallThings)
                 {
                     int turn = 0;
-                    string cake = r.Mix(WorldItems.Cakes).First();
+                    string cake = r.Mix(WorldItems.Cakes).First(), plate = r.Mix(WorldItems.Plates).First();
                     r.OnTop(table, cake, 0f, 0f, 0f, ref turn);
                     foreach (Piece c in made.Skip(1)) // a plate and a cup in front of every chair
                     {
                         Vector3 local = Quaternion.Euler(0f, -table.yaw, 0f) * (new Vector3(c.box.X, 0f, c.box.Z) - new Vector3(table.box.X, 0f, table.box.Z));
                         float ex = table.info.box.size.x / 2f - 0.2f, ez = table.info.box.size.z / 2f - 0.2f;
                         Vector2 spot = new Vector2(Mathf.Clamp(local.x, -ex, ex), Mathf.Clamp(local.z, -ez, ez));
-                        if (t.StartsWith("Round")) spot = new Vector2(local.x, local.z).normalized * (ex - 0.02f);
-                        r.OnTop(table, "Plate", spot.x, spot.y, 0f, ref turn);
+                        if (t.Contains("Round")) spot = new Vector2(local.x, local.z).normalized * (ex - 0.02f);
+                        r.OnTop(table, plate, spot.x, spot.y, 0f, ref turn);
                         Vector2 hand = new Vector2(-local.z, local.x).normalized * 0.22f;
                         if (r.Rnd() < 0.4f + r.g.clutter) r.OnTop(table, r.Mix(WorldItems.Drinks).First(), spot.x + hand.x, spot.y + hand.y, 0f, ref turn);
                     }
@@ -1062,58 +1118,76 @@ public static class WorldBuilder
 
     private static void Kitchen(Room r)
     {
-        // One straight row: fridge, counters and the stove.
-        float best = -1f;
-        int bestSide = 0, bestCounters = 0;
-        float bestStart = 0f;
-        bool bestFlip = false;
-        Info fridge = Get("Fridge"), counter = Get("Counter"), stove = Get("Electric_Stove");
-        for (int side = 0; side < 4; side++) for (int counters = 1; counters <= 4; counters++) for (int f = 0; f < 2; f++)
+        // A whole kitchen in one piece, or one straight row: fridge, counters, sink and stove.
+        Piece whole = null;
+        if (r.g.style == WorldGenerator.Style.Modern ? r.rnd.Next(3) > 0 : r.g.style == WorldGenerator.Style.Mixed && r.rnd.Next(4) == 0) whole = r.Wall(WorldItems.KitchenSets, 0.95f, Room.Where.Middle);
+        string counter = r.Mix(WorldItems.Counters).First(), ending = counter.StartsWith("Counter_") ? counter.Substring(8) : "none";
+        bool HasSink = Get("Kitchen_Sink_" + ending) != null;
+        string Alike(string[] pool) => r.Mix(pool).OrderBy(n => WorldItems.Level(n) == WorldItems.Level(counter) ? 0 : 1).First(); // a row in one style
+        string fridge = Alike(WorldItems.Fridges), stove = Alike(WorldItems.Stoves);
+        float best = -1f, bestStart = 0f, deep = 0f;
+        int bestSide = 0;
+        List<string> bestRow = null;
+        for (int counters = 1; counters <= 4 && whole == null; counters++)
         {
-            float len = fridge.box.size.x + stove.box.size.x + counters * counter.box.size.x + 0.02f * (counters + 2);
-            for (float a = r.From(side) + 0.02f; a + len <= r.To(side) + 0.001f; a += 0.2f)
+            List<string> row = new List<string> { fridge, counter, stove };
+            if (counters > 1) row.Add(HasSink ? "Kitchen_Sink_" + ending : counter);
+            for (int k = 2; k < counters; k++) row.Add(counter);
+            float len = row.Sum(n => Get(n).box.size.x) + 0.02f * (row.Count - 1);
+            deep = row.Max(n => Get(n).box.size.z) + 0.02f;
+            for (int side = 0; side < 4; side++) for (int f = 0; f < 2; f++) for (float a = r.From(side) + 0.02f; a + len <= r.To(side) + 0.001f; a += 0.2f)
             {
-                float fr = f == 0 ? a : a + len - fridge.box.size.x;
-                if (r.WindowBehind(side, fr + fridge.box.size.x / 2f, fridge.box.size.x / 2f, 1.8f)) continue;
-                Box row = Strip(r, side, a, a + len, 0.72f), front = Strip(r, side, a, a + len, 1.55f);
-                if (!r.Fits(row) || r.solid.Any(o => o.Hits(front)) || !front.Inside(r.inner) || !r.Walkable(new[] { row })) continue;
+                float wide = Get(fridge).box.size.x, fr = f == 0 ? a : a + len - wide;
+                if (r.WindowBehind(side, fr + wide / 2f, wide / 2f, 1.8f)) continue;
+                Box space = Strip(r, side, a, a + len, deep), front = Strip(r, side, a, a + len, deep + 0.83f);
+                if (!r.Fits(space) || r.solid.Any(o => o.Hits(front)) || !front.Inside(r.inner) || !r.Walkable(new[] { space })) continue;
                 float score = counters * 1.5f - Mathf.Min(a - r.From(side), r.To(side) - a - len) * 1.2f + r.Rnd();
                 if (counters > 2 && r.Area < 9f) score -= 2f;
-                if (score > best) { best = score; bestSide = side; bestStart = a; bestCounters = counters; bestFlip = f == 1; }
+                if (score > best) { best = score; bestSide = side; bestStart = a; bestRow = f == 1 ? Enumerable.Reverse(row).ToList() : row; }
             }
         }
-        if (best < 0f)
+        if (whole != null)
         {
-            if (r.Wall(new[] { "Electric_Stove" }, 0.5f) == null) Missing(r, "a stove");
-            r.Fill(r.Wall(new[] { "Counter" }, 0.5f), WorldItems.OnCounter, 0.3f * r.g.clutter);
-            if (r.Wall(new[] { "Fridge" }, 0.5f) == null) Missing(r, "a fridge");
+            r.Fill(whole, WorldItems.OnCounter, 0.4f * r.g.clutter);
+            if (whole.info.name.Contains("Sage") && r.Wall(WorldItems.Stoves, 0.5f) == null) Missing(r, "a stove");
+            if (r.Must(WorldItems.Fridges) == null) Missing(r, "a fridge");
+        }
+        else if (bestRow == null)
+        {
+            if (r.Must(WorldItems.Stoves) == null) Missing(r, "a stove");
+            r.Fill(r.Must(WorldItems.Counters), WorldItems.OnCounter, 0.3f * r.g.clutter);
+            if (r.Must(WorldItems.Fridges) == null) Missing(r, "a fridge");
         }
         else
         {
-            List<string> row = new List<string> { "Fridge", "Counter", "Electric_Stove" };
-            for (int i = 1; i < bestCounters; i++) row.Add("Counter");
-            if (bestFlip) row.Reverse();
             float a = bestStart;
             bool oven = false;
-            foreach (string n in row)
+            List<(string name, float at)> above = new List<(string, float)>();
+            foreach (string n in bestRow)
             {
                 Info i = Get(n);
-                Piece p = r.Put(n, r.AtWall(i, bestSide, a + i.box.size.x / 2f), Room.Yaw(bestSide));
+                float at = a + i.box.size.x / 2f;
+                Piece p = r.Put(n, r.AtWall(i, bestSide, at), Room.Yaw(bestSide));
                 r.wallUsed.Add((bestSide, a, a + i.box.size.x, i.box.size.y));
                 a += i.box.size.x + 0.02f;
-                if (n == "Electric_Stove" && r.g.smallThings) r.OnTop(p, "Pot_Enamel_01", -0.1f, 0.05f);
-                if (n != "Counter") continue;
-                if (!oven && r.g.smallThings) oven = r.OnTop(p, "Vintage_Microwave", 0.25f, -0.05f);
+                if (n == stove && ending != "none") above.Add((WorldItems.Hood, at));
+                if (n == stove && r.g.smallThings) r.OnTop(p, "Pot_Enamel_01", -0.1f, 0.05f);
+                if ((n == counter || n.StartsWith("Kitchen_Sink")) && ending != "none") above.Add(("Wall_Cabinet_" + ending, at));
+                if (n != counter) continue;
+                if (!oven && r.g.smallThings) oven = r.Mix(WorldItems.Microwaves).Any(m => r.OnTop(p, m, 0.25f, -0.05f));
                 r.Fill(p, WorldItems.OnCounter, 0.28f * r.g.clutter + 0.05f);
             }
-            r.keepFree.Add(Strip(r, bestSide, bestStart, a, 1.5f));
+            foreach ((string name, float at) in above) if (Get(name) != null) r.Hang(new[] { name }, 1.85f, bestSide, at);
+            r.keepFree.Add(Strip(r, bestSide, bestStart, a, deep + 0.78f));
         }
         if (r.Area > 13f)
         {
-            Info t = Get("Painted_Wooden_Table");
+            string top = r.Mix(WorldItems.Islands).First();
+            Info t = Get(top);
             List<string> stools = r.Mix(WorldItems.BarStools).ToList();
-            List<Part> island = new List<Part> { new Part("Painted_Wooden_Table", 0f, 0f, 0f) };
-            for (int i = 0; i < 3; i++) island.Add(new Part(stools[i % stools.Count], -0.62f + i * 0.62f, -t.box.size.z / 2f - 0.3f, 0f));
+            List<Part> island = new List<Part> { new Part(top, 0f, 0f, 0f) };
+            float apart = Mathf.Min(0.62f, t.box.size.x / 3f);
+            for (int i = 0; i < 3; i++) island.Add(new Part(stools[top.StartsWith("Painted") ? i % stools.Count : 0], (i - 1) * apart, -t.box.size.z / 2f - 0.3f, 0f));
             List<Piece> made = r.FreeGroup(island, true);
             if (made != null) { r.tableMiddle = new Vector3(made[0].box.X, 0f, made[0].box.Z); r.Fill(made[0], WorldItems.OnKitchenTable, 0.75f * r.g.clutter + 0.1f, false); }
         }
@@ -1136,25 +1210,35 @@ public static class WorldBuilder
         {
             r.Clear();
             bool last = t == 9;
-            if (wantTub && !last) tub = r.Wall(new[] { "Bathtub" }, 0.3f, Room.Where.Corner);
-            toilet = r.Wall(new[] { "Toilet" }, last ? 0.3f : 0.45f, Room.Where.Corner);
-            sink = r.Wall(new[] { "Sink" }, last ? 0.35f : 0.5f);
-            if (wantTub && last) tub = r.Wall(new[] { "Bathtub" }, 0.3f, Room.Where.Corner);
+            if (wantTub && !last) tub = r.Wall(WorldItems.Bathtubs, 0.3f, Room.Where.Corner);
+            toilet = r.Wall(WorldItems.Toilets, last ? 0.3f : 0.45f, Room.Where.Corner);
+            sink = r.Wall(WorldItems.Sinks, last ? 0.35f : 0.5f);
+            if (wantTub && last) tub = r.Wall(WorldItems.Bathtubs, 0.3f, Room.Where.Corner);
             if (toilet != null && sink != null && (tub != null || !wantTub)) break;
         }
         if (toilet == null) Missing(r, "a toilet");
         if (sink == null) Missing(r, "a sink");
-        else { int side = Room.SideOf(sink); r.Hang(new[] { "Ornate_Mirror_01" }, 1.62f, side, side % 2 == 0 ? sink.box.X : sink.box.Z); }
+        else { int side = Room.SideOf(sink); r.Hang(WorldItems.Mirrors, 1.62f, side, side % 2 == 0 ? sink.box.X : sink.box.Z); }
         if (tub == null && r.Area > 4.4f) Missing(r, "a bathtub");
         if (tub != null && r.g.smallThings) r.OnTop(tub, "Rubber_Duck_Toy");
-        if (r.Area > 4.2f) r.Fill(r.Wall(new[] { "Painted_Wooden_Shelves" }, 0.35f, Room.Where.Corner), WorldItems.OnBathShelf, 0.5f + 0.5f * r.g.clutter);
+        if (tub != null && r.Newer) { int side = Room.SideOf(tub); r.Hang(WorldItems.Showers, 1.45f, side, side % 2 == 0 ? tub.box.X : tub.box.Z); }
+        if (r.Newer) r.Hang(new[] { WorldItems.TowelRack }, 1.5f);
+        if (r.Area > 6.5f && r.Newer) r.Wall(new[] { WorldItems.Washer }, 0.5f, Room.Where.Corner);
+        if (r.Area > 4.2f) r.Fill(r.Wall(WorldItems.BathShelves, 0.35f, Room.Where.Corner), WorldItems.OnBathShelf, 0.5f + 0.5f * r.g.clutter);
+        if (toilet != null && r.Newer)
+        {
+            int side = Room.SideOf(toilet);
+            float at = side % 2 == 0 ? toilet.box.X : toilet.box.Z, off = toilet.info.box.size.x / 2f + 0.22f;
+            foreach (float a in new[] { at + off, at - off })
+                if (!r.solid.Any(o => o.Hits(Strip(r, side, a - 0.13f, a + 0.13f, 0.12f))) && r.Hang(new[] { WorldItems.TissueHolder }, 0.75f, side, a) != null) break;
+        }
         if (r.g.smallThings && r.g.clutter > 0.3f)
         {
             if (toilet != null) r.Beside(toilet, new[] { "Plunger" }, r.rnd.Next(2) * 2 - 1);
-            if (r.Area > 5f) r.Wall(new[] { "Wooden_Bucket_02" }, 0f, Room.Where.Corner);
+            if (r.Area > 5f && WorldItems.Wanted(r.g.style) <= 0) r.Wall(new[] { "Wooden_Bucket_02" }, 0f, Room.Where.Corner);
             if (r.Area > 6f) r.Corner(new[] { "Plastic_Broom" });
         }
-        for (int i = 0; i < Mathf.Clamp((int)(r.Area / 14f), 0, 8); i++) { r.Wall(new[] { "Sink", "Toilet", "Bathtub" }, 0.5f); r.Wall(WorldItems.FloorPlants, 0.1f); }
+        for (int i = 0; i < Mathf.Clamp((int)(r.Area / 14f), 0, 8); i++) { r.Wall(WorldItems.Sinks.Concat(WorldItems.Toilets).Concat(WorldItems.Bathtubs).ToArray(), 0.5f); r.Wall(WorldItems.FloorPlants, 0.1f); }
     }
 
     private static void Kids(Room r)
@@ -1163,11 +1247,12 @@ public static class WorldBuilder
         if (bed == null) Missing(r, "a bed");
         else { Vector3 m = bed.To(bed.info.box.center.x, bed.info.box.max.z + 0.9f); r.Rug(m.x, m.z, bed.yaw); }
         if (r.Area > 16f) r.Wall(WorldItems.KidsBeds, 0.5f, Room.Where.Corner);
-        DeskSet(r, "School_Desk_01", "School_Chair_01");
+        if (WorldItems.Wanted(r.g.style) < 2) DeskSet(r, "School_Desk_01", "School_Chair_01");
+        else DeskSet(r, r.Mix(WorldItems.Desks).First(), r.Mix(WorldItems.OfficeChairs).First());
         Piece shelf = r.Wall(new[] { "Wooden_Display_Shelves_01" }, 0.5f);
         r.Fill(shelf, WorldItems.OnKidsShelf, 0.4f + 0.6f * r.g.clutter);
         r.Wall(new[] { "Treasure_Chest" }, 0.4f);
-        if (r.Area > 11f) { Piece t = r.Wall(new[] { "Side_Table_01", "Small_Wooden_Table_01" }, 0.5f); if (t != null) r.OnTop(t, "Television_02"); }
+        if (r.Area > 11f) { Piece t = r.Wall(new[] { "Side_Table_01", "Small_Wooden_Table_01" }, 0.5f); if (t != null) { if (WorldItems.Wanted(r.g.style) <= 0) r.OnTop(t, "Television_02"); else r.Fill(t, WorldItems.OnKidsShelf, 0.25f); } }
         if (r.Area > 12f) r.Wall(new[] { "Standing_Chalkboard_01" }, 0.4f);
         r.Hang(new[] { "Dartboard" }, 1.6f);
         if (r.g.smallThings)
@@ -1185,17 +1270,17 @@ public static class WorldBuilder
         if (d == null) return null;
         if (r.keepFree.Count > before) r.keepFree.RemoveAt(before); // the chair stands there
         r.Group(new List<Part> { new Part(chair, 0f, 0f, 180f) }, d.To(d.info.box.center.x, d.info.box.max.z + c.box.size.z / 2f + 0.03f), d.yaw, false);
-        r.Fill(d, WorldItems.OnDesk.Take(1), 1f, false);
+        if (r.g.smallThings && !r.Mix(WorldItems.Computers).Any(n => r.OnTop(d, n, 0f, 0f) || r.OnTop(d, n))) r.Fill(d, WorldItems.OnDesk.Take(1), 1f, false);
         r.Fill(d, WorldItems.OnDesk.Skip(1), 0.65f * r.g.clutter);
-        if (d.info.box.size.x > 1f && r.OnTop(d, "Industrial_Pipe_Lamp")) r.Glow("Lamp_Neutral", r.last.at + Vector3.up * 0.5f);
+        if (d.info.box.size.x > 1f && r.Mix(WorldItems.TableLamps).Any(l => r.OnTop(d, l))) r.Glow("Lamp_Neutral", r.last.at + Vector3.up * 0.5f);
         return d;
     }
 
     private static void Office(Room r)
     {
-        string chair = r.g.style == WorldGenerator.Style.Old ? "Gallinera_Chair" : "Green_Chair_01";
+        string chair = r.Mix(WorldItems.OfficeChairs).First(), used = "Metal_Office_Desk";
         Piece desk = null;
-        foreach (string d in r.Mix(WorldItems.Desks)) { desk = DeskSet(r, d, d == "School_Desk_01" ? "School_Chair_01" : chair); if (desk != null) break; }
+        foreach (string d in r.Mix(WorldItems.Desks)) { desk = DeskSet(r, d, d == "School_Desk_01" ? "School_Chair_01" : chair); if (desk != null) { used = d; break; } }
         if (desk == null) Missing(r, "a desk");
         int n = Mathf.Clamp(1 + Mathf.FloorToInt(r.Area / 7f), 1, 30);
         for (int i = 0; i < n; i++)
@@ -1206,7 +1291,7 @@ public static class WorldBuilder
         }
         r.Corner(WorldItems.FloorPlants);
         Art(r, 0);
-        if (r.Area > 40f) for (int i = 0; i < Mathf.Min(24, (int)(r.Area / 18f)); i++) DeskSet(r, "Metal_Office_Desk", chair);
+        if (r.Area > 40f) for (int i = 0; i < Mathf.Min(24, (int)(r.Area / 18f)); i++) DeskSet(r, used, chair);
         Big(r, 40f);
     }
 
@@ -1260,7 +1345,7 @@ public static class WorldBuilder
         {
             Piece p = r.Hang(WorldItems.HallArt, 1.75f);
             if (p == null) break;
-            if (p.info.name.StartsWith("Industrial")) r.Glow("Lamp_Bedside", p.To(0f, 0.35f, 0.2f));
+            if (p.info.name.StartsWith("Industrial") || p.info.name.StartsWith("Wall_Lamp")) r.Glow("Lamp_Bedside", p.To(0f, 0.35f, 0.2f));
         }
     }
 
@@ -1271,7 +1356,7 @@ public static class WorldBuilder
         int sets = Mathf.Clamp((int)(r.Area / 14f), 1, 20);
         for (int i = 0; i < sets; i++)
         {
-            string table = r.rnd.Next(2) == 0 ? "Round_Wooden_Table_01" : "Round_Wooden_Table_02", chair = r.Mix(WorldItems.TerraceChairs).First();
+            string table = r.Mix(WorldItems.TerraceTables).First(), chair = r.Mix(WorldItems.TerraceChairs).First();
             List<Part> parts = TableParts(table, chair, r.rnd.Next(2) == 0);
             List<Piece> made = i % 3 == 1 ? null : r.FreeGroup(parts, !set) ?? r.FreeGroup(parts.Take(3).ToList(), false);
             if (made == null && Get("Outdoor_Table_Chair_Set_01") != null) made = r.FreeGroup(new List<Part> { new Part("Outdoor_Table_Chair_Set_01", 0f, 0f, 0f) }, !set);
@@ -1300,9 +1385,9 @@ public static class WorldBuilder
             return;
         }
         string main = k == Kind.Kitchen || k == Kind.Washroom || k == Kind.KidsRoom || k == Kind.Storage ? "Ceiling_Neutral" : k == Kind.Office ? "Ceiling_Cool" : k == Kind.Hall ? "Ceiling_Dim_Cozy" : "Ceiling_Warm";
-        string fixture = k == Kind.Bedroom ? Pick(new[] { "Modern_Ceiling_Lamp_01", "Chandelier_02", "Chandelier_03" }, r.g, r.rnd) : k == Kind.LivingRoom ? Pick(new[] { "Chandelier_01", "Modern_Ceiling_Lamp_01", "Chandelier_02" }, r.g, r.rnd)
-            : k == Kind.Hall ? "Lantern_Chandelier_01" : k == Kind.Kitchen ? "Caged_Hanging_Light" : k == Kind.DiningRoom ? "Hanging_Industrial_Lamp" : k == Kind.KidsRoom ? "Ceiling_Fan" : k == Kind.Office ? "Mounted_Fluorescent_Lights_A"
-            : k == Kind.AsianRoom ? "Chinese_Chandelier" : "Pull_Chain_Light_Socket";
+        string[] lamps = k == Kind.Bedroom ? WorldItems.BedroomLamps : k == Kind.LivingRoom ? WorldItems.LivingLamps : k == Kind.Hall ? WorldItems.HallLamps : k == Kind.Kitchen ? WorldItems.KitchenLamps : k == Kind.DiningRoom ? WorldItems.DiningLamps
+            : k == Kind.Washroom ? WorldItems.BathLamps : new[] { k == Kind.KidsRoom ? "Ceiling_Fan" : k == Kind.Office ? "Mounted_Fluorescent_Lights_A" : k == Kind.AsianRoom ? "Chinese_Chandelier" : "Pull_Chain_Light_Socket" };
+        string fixture = Pick(lamps, r.g, r.rnd);
         int nx = Mathf.Clamp(Mathf.RoundToInt(r.W / 4.2f), 1, 6), nz = Mathf.Clamp(Mathf.RoundToInt(r.D / 4.2f), 1, 6);
         bool table = r.tableMiddle.HasValue && nx * nz == 1;
         if (table) mid = r.tableMiddle.Value;

@@ -16,11 +16,33 @@ MAKE A WHOLE HOUSE BY ITSELF (World Generator)
     Generate again     replaces the whole house, your changes too
     New furniture      replaces only that room
     Light color        one color for all lamps; also works after Generate
+    Style              Mix of everything, Medium modern, Modern,
+                       Extreme modern or Old. Choose it, then Generate.
     House number       same number and same rooms = same drawing
                        (when no room is locked)
   The generator only uses the prefabs listed in
   _System/Scripts/Editor/WorldItems.cs. Prefabs you add yourself are not
   used by it. Don't rename or delete the ones it uses.
+
+
+MODERN FURNITURE
+  150 modern pieces are in Assets/Prefabs, in the same room folders as
+  everything else. The word in the name is the style. Type it in the
+  search box of the Project window:
+    Medium     calm and warm, wood          Sofa_Medium_Navy
+    Modern     clean and light              Sofa_Modern_Grey
+    Extreme    black, white, bold shapes    Sofa_Extreme_White_Curved
+  Kitchen_Modern_Green and Kitchen_Modern_Sage are whole kitchens in one
+  piece. Kitchen_Sink_, Counter_, Wall_Cabinet_ and Stove_ stand side by
+  side in a row.
+  Doors and drawers of the new fridges, wardrobes, cabinets, dressers and
+  ovens open like the house doors: point and press.
+  (The two whole kitchens do not open.)
+  The models come from two free packs of the Unity Asset Store. They may
+  be used in games, but not shared as files. Git skips them on purpose
+  (_System/Store). Another computer that gets the project from Git needs
+  both packs: log in, press "Add to My Assets", then import them with
+  Window > Package Manager > My Assets. See 0_StartHere/CREDITS.txt.
 
 
 BAKE THE LIGHTS (Light Baker) - always before you export
@@ -116,6 +138,7 @@ CONTROLS                 VR HEADSET                   PC (no headset)
   Turn 90 degrees        right stick left / right     Q / E
   Teleport               right stick forward, let go  hold right click, let go
   Open / close door      point, trigger               left click
+  Open drawer, fridge    point, trigger               left click
   Pick up, carry         grip                         hold left click
   Move it nearer / away  right stick back / forward   mouse wheel
   Drop                   let go                       let go of left click
@@ -133,7 +156,7 @@ CONTROLS                 VR HEADSET                   PC (no headset)
 DEMO ROOM  (Assets/Scenes/Demo Room)
   A finished house that uses the prefabs. Open it to see how things
   belong together. The player starts in the master bedroom.
-  Every room is one group in the Hierarchy. Old scenes: Scenes/Trash.
+  Every room is one group in the Hierarchy.
 
 LIGHTS  (Assets/Prefabs/Lights)
   Drag a light onto the floor and let go. It moves up to its usual
