@@ -71,7 +71,7 @@ public class WorldGenerator : MonoBehaviour
     [HideInInspector] public Vector3 builtOffset;
     [HideInInspector] public GameObject house;
 
-    /// The color of a theme. Natural has none: every lamp keeps its own color.
+    /// The one color of every lamp in the house. Natural is a soft warm white.
     public Color ThemeColor
     {
         get
@@ -88,7 +88,7 @@ public class WorldGenerator : MonoBehaviour
                 case LightTheme.OceanBlue: return new Color(0.32f, 0.6f, 1f);
                 case LightTheme.MintGreen: return new Color(0.42f, 1f, 0.72f);
                 case LightTheme.MyOwnColor: return lightColor;
-                default: return Color.white;
+                default: return new Color(1f, 0.83f, 0.64f);
             }
         }
     }

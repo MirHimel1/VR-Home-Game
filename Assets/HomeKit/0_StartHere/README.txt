@@ -15,12 +15,24 @@ MAKE A WHOLE HOUSE BY ITSELF (World Generator)
   or add more from Assets/Prefabs.
     Generate again     replaces the whole house, your changes too
     New furniture      replaces only that room
-    Light color        the color of all lamps; also works after Generate
+    Light color        one color for all lamps; also works after Generate
     House number       same number and same rooms = same drawing
                        (when no room is locked)
   The generator only uses the prefabs listed in
   _System/Scripts/Editor/WorldItems.cs. Prefabs you add yourself are not
   used by it. Don't rename or delete the ones it uses.
+
+
+BAKE THE LIGHTS (Light Baker) - always before a build for the Oculus
+  On the Oculus itself live lamps are switched off, only the sun works.
+  Without baking, the rooms are almost dark there.
+  1. Click Light_Baker in the Hierarchy. If your scene has none, drag it in
+     from Assets/HomeKit
+  2. Choose the quality: Quick test, Good or Best
+  3. Press "Bake all lights" and wait. The scene saves itself.
+  Moved furniture or lamps? Bake again.
+  "Back to live lights" removes the baked light.
+  Fire and candles do not flicker any more once they are baked.
 
 
 BUILD A HOME (workers)

@@ -608,6 +608,7 @@ public static class WorldBuilder
         HomeKitBuilder_Pause(true);
         try
         {
+            LightBaking.BackToLive(g.gameObject.scene); // baked light belongs to the old house
             NoUndo();
             if (g.house != null) Object.DestroyImmediate(g.house);
             GameObject root = new GameObject(HouseName);
@@ -651,6 +652,7 @@ public static class WorldBuilder
         if (g.house == null) return;
         Notes.Clear();
         NoUndo();
+        LightBaking.BackToLive(g.gameObject.scene);
         g.rooms[room].furniture++;
         for (int i = 0; i < g.builtPlan.spaces.Count; i++)
         {
@@ -812,6 +814,8 @@ public static class WorldBuilder
             }
         }
         if (g.lights) Lights(r);
+        if (s.kind == Kind.Hall) // narrow and pale: the same lamps look much brighter here
+            foreach (Light l in group.GetComponentsInChildren<Light>()) { l.intensity *= 0.55f; PrefabUtility.RecordPrefabInstancePropertyModifications(l); }
         ColorLights(g, group);
         return group;
     }
@@ -955,7 +959,7 @@ public static class WorldBuilder
                         if (made == null) continue;
                         Piece cabinet = made[made.Count - 1];
                         r.wallUsed.Add((side, along - tv.box.size.x / 2f, along + tv.box.size.x / 2f, tv.box.size.y + 0.5f));
-                        if (r.OnTop(cabinet, "Television_01", 0f, 0f) || r.OnTop(cabinet, "Television_02", 0f, 0f) || r.OnTop(cabinet, "Television_02")) r.Glow("Mood_TV_Glow", cabinet.To(cabinet.info.box.center.x, 0.9f, 1.1f));
+                        if (!r.OnTop(cabinet, "Television_01", 0f, 0f) && !r.OnTop(cabinet, "Television_02", 0f, 0f)) r.OnTop(cabinet, "Television_02");
                         r.Fill(cabinet, WorldItems.OnTvStand, 0.5f * r.g.clutter);
                         r.Rug(made[1].box.X, made[1].box.Z, made[0].yaw);
                         r.Fill(made[1], WorldItems.OnCoffeeTable, 0.35f * r.g.clutter);
@@ -1163,7 +1167,7 @@ public static class WorldBuilder
         Piece shelf = r.Wall(new[] { "Wooden_Display_Shelves_01" }, 0.5f);
         r.Fill(shelf, WorldItems.OnKidsShelf, 0.4f + 0.6f * r.g.clutter);
         r.Wall(new[] { "Treasure_Chest" }, 0.4f);
-        if (r.Area > 11f) { Piece t = r.Wall(new[] { "Side_Table_01", "Small_Wooden_Table_01" }, 0.5f); if (t != null && r.OnTop(t, "Television_02")) r.Glow("Mood_TV_Glow", t.To(0f, 0.6f, 0.9f)); }
+        if (r.Area > 11f) { Piece t = r.Wall(new[] { "Side_Table_01", "Small_Wooden_Table_01" }, 0.5f); if (t != null) r.OnTop(t, "Television_02"); }
         if (r.Area > 12f) r.Wall(new[] { "Standing_Chalkboard_01" }, 0.4f);
         r.Hang(new[] { "Dartboard" }, 1.6f);
         if (r.g.smallThings)
@@ -1329,26 +1333,30 @@ public static class WorldBuilder
     }
 
     /// Gives all lamps of the house the color of the light theme. Works at any moment.
-    /// Fire, candles and the television keep their own color, and so does the sun.
+    /// All of them get the same color, fire and candles too. Only the sun belongs to the time of day.
     public static void SetLightColor(WorldGenerator g)
     {
         Find(g);
-        if (g.house == null) return;
+        if (g.house == null || !ColorLights(g, g.house.transform, true)) return;
+        LightBaking.BackToLive(g.gameObject.scene);
         ColorLights(g, g.house.transform);
         EditorSceneManager.MarkSceneDirty(g.gameObject.scene);
     }
 
-    private static void ColorLights(WorldGenerator g, Transform root)
+    private static bool ColorLights(WorldGenerator g, Transform root, bool onlyLook = false)
     {
+        bool changed = false;
         foreach (Light l in root.GetComponentsInChildren<Light>(true))
         {
-            if (l.type == LightType.Directional || l.name.StartsWith("Fireplace") || l.name.StartsWith("Candle") || l.name.StartsWith("Mood_TV")) continue;
-            Light own = PrefabUtility.GetCorrespondingObjectFromOriginalSource(l);
-            Color c = g.lightTheme == WorldGenerator.LightTheme.Natural ? (own != null ? own.color : l.color) : g.ThemeColor;
+            if (l.type == LightType.Directional) continue;
+            Color c = g.ThemeColor;
             if (l.color == c) continue;
+            changed = true;
+            if (onlyLook) return true;
             l.color = c;
             PrefabUtility.RecordPrefabInstancePropertyModifications(l);
         }
+        return changed;
     }
 
     /// Changes the time of day. Works at any moment.
@@ -1357,6 +1365,7 @@ public static class WorldBuilder
         Find(g);
         if (g.house == null) return;
         Transform old = g.house.transform.Find("Sun");
+        LightBaking.BackToLive(g.gameObject.scene);
         NoUndo();
         if (old != null) Object.DestroyImmediate(old.gameObject);
         string name = g.mood == WorldGenerator.Mood.Morning ? "Sun_Morning" : g.mood == WorldGenerator.Mood.Day ? "Sun_Day" : g.mood == WorldGenerator.Mood.Evening ? "Sun_Golden_Evening" : "Moon_Night";

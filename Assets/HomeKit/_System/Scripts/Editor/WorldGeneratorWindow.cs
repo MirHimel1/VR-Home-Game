@@ -176,6 +176,7 @@ public class WorldGeneratorWindow : EditorWindow
         WorldGenerator.Mood mood = (WorldGenerator.Mood)EditorGUILayout.EnumPopup("Time of day", g.mood);
         if (EditorGUI.EndChangeCheck()) { Undo.RecordObject(g, "Time of day"); g.mood = mood; EditorUtility.SetDirty(g); WorldBuilder.SetMood(g); }
         LightColor();
+        if (LightBaking.IsBaked(g.gameObject.scene)) GUILayout.Label("The lights are baked. Changing the house makes them live again.", EditorStyles.miniLabel);
         GUILayout.BeginHorizontal();
         EditorGUI.BeginChangeCheck();
         bool furniture = GUILayout.Toggle(g.furniture, "Furniture"), small = GUILayout.Toggle(g.smallThings, "Small things"), lights = GUILayout.Toggle(g.lights, "Lights");
@@ -216,13 +217,12 @@ public class WorldGeneratorWindow : EditorWindow
     /// The color of the lamps. Changes a finished house right away.
     private void LightColor()
     {
-        bool natural = g.lightTheme == WorldGenerator.LightTheme.Natural;
         GUILayout.BeginHorizontal();
         EditorGUI.BeginChangeCheck();
-        WorldGenerator.LightTheme theme = (WorldGenerator.LightTheme)EditorGUILayout.EnumPopup(new GUIContent("Light color", "Natural: every room has its own usual light."), g.lightTheme);
+        WorldGenerator.LightTheme theme = (WorldGenerator.LightTheme)EditorGUILayout.EnumPopup(new GUIContent("Light color", "Every lamp in the house gets this one color. Natural is a soft warm white."), g.lightTheme);
         bool picked = EditorGUI.EndChangeCheck();
         EditorGUI.BeginChangeCheck();
-        Color color = EditorGUILayout.ColorField(new GUIContent("", "Click to pick any color."), natural ? Color.white : g.ThemeColor, true, false, false, GUILayout.Width(64f));
+        Color color = EditorGUILayout.ColorField(new GUIContent("", "Click to pick any color."), g.ThemeColor, true, false, false, GUILayout.Width(64f));
         bool mixed = EditorGUI.EndChangeCheck();
         GUILayout.EndHorizontal();
         if (!picked && !mixed) return;
@@ -230,7 +230,7 @@ public class WorldGeneratorWindow : EditorWindow
         if (mixed) { g.lightColor = color; g.lightTheme = WorldGenerator.LightTheme.MyOwnColor; }
         else
         {
-            if (theme == WorldGenerator.LightTheme.MyOwnColor && !natural) g.lightColor = g.ThemeColor; // start from the color you see
+            if (theme == WorldGenerator.LightTheme.MyOwnColor) g.lightColor = g.ThemeColor; // start from the color you see
             g.lightTheme = theme;
         }
         EditorUtility.SetDirty(g);
