@@ -39,10 +39,10 @@ MODERN FURNITURE
   ovens open like the house doors: point and press.
   (The two whole kitchens do not open.)
   The models come from two free packs of the Unity Asset Store. They may
-  be used in games, but not shared as files. Git skips them on purpose
-  (_System/Store). Another computer that gets the project from Git needs
-  both packs: log in, press "Add to My Assets", then import them with
-  Window > Package Manager > My Assets. See 0_StartHere/CREDITS.txt.
+  be used in games, but not shared publicly as files. Keep the GitHub
+  repository private. Everyone who works with them should add both packs
+  to their own Unity account (free): Asset Store > Add to My Assets.
+  See 0_StartHere/CREDITS.txt.
 
 
 BAKE THE LIGHTS (Light Baker) - always before you export
