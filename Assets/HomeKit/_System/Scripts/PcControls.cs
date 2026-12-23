@@ -245,7 +245,7 @@ public class PcControls : MonoBehaviour
         Vector3 way = (cam.transform.forward + Vector3.up * 0.15f).normalized;
         while (item != null && item.isSelected) yield return null;
         yield return new WaitForFixedUpdate(); // after the toolkit has let go of it
-        if (thing != null) thing.velocity = way * throwSpeed;
+        if (thing != null) thing.linearVelocity = way * throwSpeed;
     }
 
     // What you carry should not push you around.

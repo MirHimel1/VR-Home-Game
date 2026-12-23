@@ -1483,7 +1483,7 @@ public static class WorldBuilder
         foreach (Rigidbody b in mine)
         {
             (Vector3 p, Quaternion q) = start[b];
-            b.velocity = Vector3.zero;
+            b.linearVelocity = Vector3.zero;
             b.angularVelocity = Vector3.zero;
             float moved = Vector3.Distance(b.transform.position, p);
             if (moved > 0.2f || b.transform.position.y < p.y - 0.12f) { if (p.y > 0.15f) { Object.DestroyImmediate(b.gameObject); continue; } b.transform.SetPositionAndRotation(p, q); }

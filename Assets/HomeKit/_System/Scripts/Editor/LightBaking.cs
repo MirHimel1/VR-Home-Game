@@ -20,7 +20,7 @@ public static class LightBaking
     private const string SettingsFolder = HomeKitBuilder.Root + "/_System/LightBaking";
     private const string ProbesName = "Light Probes (automatic)";
 
-    private static readonly string[] Lamps = { "Lamp", "Chandelier", "Hanging_Light", "Light_Socket", "Fluorescent", "Lantern", "Candle", "Sconce", "Lightbulb", "CeilingLight", "Ceiling_Fan" };
+    private static readonly string[] Lamps = { "Lamp", "Chandelier", "Hanging_Light", "Light_Socket", "Fluorescent", "Lantern", "Candle", "Sconce", "Lightbulb", "CeilingLight", "Ceiling_Light", "Ceiling_Fan" };
 
     public static bool Running { get; private set; }
     private static LightBaker current;
@@ -118,7 +118,7 @@ public static class LightBaking
             if (b.light == null) continue;
             b.light.lightmapBakeType = (LightmapBakeType)b.mode;
             b.light.shadows = b.shadows;
-            b.light.shadowRadius = b.radius;
+            b.light.shapeRadius = b.radius;
             b.light.shadowAngle = b.angle;
             b.light.bounceIntensity = b.bounce;
             PrefabUtility.RecordPrefabInstancePropertyModifications(b.light);
@@ -152,10 +152,10 @@ public static class LightBaking
         foreach (Light l in All<Light>(scene))
         {
             if (!l.isActiveAndEnabled || Moves(l.transform)) continue; // a torch in the hand stays a live light
-            baker.lights.Add(new LightBaker.Before { light = l, mode = (int)l.lightmapBakeType, shadows = l.shadows, radius = l.shadowRadius, angle = l.shadowAngle, bounce = l.bounceIntensity });
+            baker.lights.Add(new LightBaker.Before { light = l, mode = (int)l.lightmapBakeType, shadows = l.shadows, radius = l.shapeRadius, angle = l.shadowAngle, bounce = l.bounceIntensity });
             l.lightmapBakeType = LightmapBakeType.Baked;
             l.shadows = LightShadows.Soft; // otherwise the light would shine through the walls
-            l.shadowRadius = 0.07f;
+            l.shapeRadius = 0.07f;
             l.shadowAngle = 1.2f;
             l.bounceIntensity = Mathf.Min(l.bounceIntensity, 0.8f); // pale walls throw a lot of light around
             PrefabUtility.RecordPrefabInstancePropertyModifications(l);

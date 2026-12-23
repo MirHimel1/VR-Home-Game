@@ -26,6 +26,7 @@ public class HomeLight : MonoBehaviour
 
     private void Awake()
     {
+        if (isSun) DynamicGI.UpdateEnvironment(); // Unity 6 needs this, or metal and mirrors reflect black
         lamp = GetComponent<Light>();
         if (lamp != null) full = lamp.intensity;
         seed = Random.value * 100f;
@@ -47,5 +48,6 @@ public class HomeLight : MonoBehaviour
         RenderSettings.ambientGroundColor = groundColor;
         if (sky != null) RenderSettings.skybox = sky;
         RenderSettings.sun = GetComponent<Light>();
+        DynamicGI.UpdateEnvironment();
     }
 }
