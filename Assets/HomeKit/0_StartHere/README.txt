@@ -23,7 +23,7 @@ MAKE A WHOLE HOUSE BY ITSELF (World Generator)
   used by it. Don't rename or delete the ones it uses.
 
 
-BAKE THE LIGHTS (Light Baker) - always before a build for the Oculus
+BAKE THE LIGHTS (Light Baker) - always before you export
   On the Oculus itself live lamps are switched off, only the sun works.
   Without baking, the rooms are almost dark there.
   1. Click Light_Baker in the Hierarchy. If your scene has none, drag it in
@@ -33,6 +33,26 @@ BAKE THE LIGHTS (Light Baker) - always before a build for the Oculus
   Moved furniture or lamps? Bake again.
   "Back to live lights" removes the baked light.
   Fire and candles do not flicker any more once they are baked.
+
+
+EXPORT THE GAME (Project Setup) - Windows only
+  1. Open your own scene (not the Starter Scene) and bake the lights
+  2. Click Project_Setup in the Hierarchy. If your scene has none, drag
+     it in from Assets/HomeKit
+  3. Fill in your name, your ID (optional), the game name and the screen.
+     Your name, ID and folder are remembered on your own computer.
+  4. Press "Choose..." and pick the folder for the game
+  5. Press "Export Game" and wait. The first time on a computer takes
+     10 minutes or more, because Unity prepares all materials. Later
+     exports are much faster.
+  Every export is a new folder with its own Export ID, so nothing is
+  overwritten and no two exports are the same. The ID is in Game Info.txt.
+  Always share the whole folder, not only the .exe.
+  Only this scene goes into the game. The simulator and the HomeKit tools
+  stay out of it.
+  "Mouse and keyboard" is off: the game needs a headset. Turn it on if
+  people should also play it on a PC without one.
+  "Only change the settings" does everything except the export.
 
 
 BUILD A HOME (workers)
@@ -103,6 +123,8 @@ CONTROLS                 VR HEADSET                   PC (no headset)
   Free the mouse         -                            Esc (click in the game to go back)
   Switch PC / VR view    -                            V
   PC view shows a small aiming dot. VR view does not. Same controls.
+  The hands and the V key are only for the Unity editor. An exported game
+  on a PC shows no hands, only the small dot in the middle.
   The PC controls start by themselves when no headset is running.
   To force them, or to use Unity's own VR simulator, select VR_Player
   and change Use Simulator.

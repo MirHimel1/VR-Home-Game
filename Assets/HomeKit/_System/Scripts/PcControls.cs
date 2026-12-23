@@ -12,7 +12,8 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 /// <summary>
 /// Plays the VR scene like a normal first-person PC game, when there is no headset.
 /// SimulatorStarter adds this by itself. It uses the same hand, teleport and doors as VR.
-/// Both VR hands always show. V switches between PC view (with an aiming dot) and VR view (without).
+/// In the Unity editor both VR hands show, and V switches between PC view (with an aiming dot) and VR view (without).
+/// In the exported game there are no hands and no V key, only the dot in the middle.
 /// Things you grab stay where they are and follow where you look. The mouse wheel moves them nearer or farther.
 /// </summary>
 [DefaultExecutionOrder(-31000)]
@@ -98,8 +99,19 @@ public class PcControls : MonoBehaviour
         }
 
         PlaceHead();
-        SetVrView(startInVrView);
+        SetVrView(startInVrView && Application.isEditor);
+        if (!Application.isEditor) leftHand.gameObject.SetActive(false);
     }
+
+    /// The exported game shows no hand. It is still there and does the work. Only the teleport arc stays, to see where you land.
+    private void LateUpdate()
+    {
+        if (Application.isEditor) return;
+        hand.GetComponentsInChildren(true, handParts);
+        foreach (Renderer part in handParts) if (!part.transform.IsChildOf(teleporter.transform)) part.forceRenderingOff = true;
+    }
+
+    private readonly System.Collections.Generic.List<Renderer> handParts = new System.Collections.Generic.List<Renderer>();
 
     private void Start() => Capture(true);
 
@@ -113,7 +125,7 @@ public class PcControls : MonoBehaviour
         if (mouse == null || keys == null) return;
 
         if (keys.escapeKey.wasPressedThisFrame) Capture(false);
-        if (keys[switchViewKey].wasPressedThisFrame) SetVrView(!VrView);
+        if (Application.isEditor && keys[switchViewKey].wasPressedThisFrame) SetVrView(!VrView);
         if (!captured && mouse.leftButton.wasPressedThisFrame)
         {
             Capture(true);
